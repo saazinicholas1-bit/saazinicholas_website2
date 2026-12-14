@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserSyncProfile": {
+      "title": "UserSyncProfile",
+      "description": "Cloud synchronization metadata for an authenticated educator or administrator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Signed-in Google display name." },
+        "email": { "type": "string", "description": "Signed-in Google account email." },
+        "lastSyncSummary": { "type": "string", "description": "Human-readable status of the most recent Room-to-Firestore sync." },
+        "syncedStudentsCount": { "type": "integer", "description": "Number of students synced to Firestore." },
+        "syncedRecordsCount": { "type": "integer", "description": "Total number of AoI and exam grade records synced." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "syncedStudentsCount", "syncedRecordsCount", "createdAt", "updatedAt"]
+    },
+    "CloudStudentProfile": {
+      "title": "CloudStudentProfile",
+      "description": "Synchronized Ugandan learner profile mirrored from Room Student table.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room primary key for cross-referencing." },
+        "lin": { "type": "string", "description": "Ministry of Education Learner Identification Number." },
+        "fullName": { "type": "string", "description": "Full learner name." },
+        "gender": { "type": "string", "enum": ["Male", "Female"], "description": "Learner gender." },
+        "classLevel": { "type": "string", "description": "Class level (e.g. P.1-P.7, S.1-S.6)." },
+        "stream": { "type": "string", "description": "Class stream or house." },
+        "schoolLevel": { "type": "string", "enum": ["PRIMARY", "SECONDARY", "UPPER_SECONDARY"], "description": "Curriculum tier." },
+        "guardianName": { "type": "string", "description": "Parent or guardian full name." },
+        "guardianContact": { "type": "string", "description": "Parent or guardian phone number." },
+        "combinationCode": { "type": "string", "description": "A-Level subject combination code." },
+        "principalSubjects": { "type": "string", "description": "A-Level principal subjects list." },
+        "subsidiarySubjects": { "type": "string", "description": "A-Level subsidiary subjects list." },
+        "photoUri": { "type": "string", "description": "Optional avatar drawable/URI string." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "lin",
+        "fullName",
+        "gender",
+        "classLevel",
+        "stream",
+        "schoolLevel",
+        "guardianName",
+        "guardianContact",
+        "combinationCode",
+        "principalSubjects",
+        "subsidiarySubjects",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudSubject": {
+      "title": "CloudSubject",
+      "description": "Synchronized Ugandan curriculum subject definition mirrored from Room Subject table.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room primary key." },
+        "code": { "type": "string", "description": "Subject code (e.g. MTC-S, ENG-P)." },
+        "name": { "type": "string", "description": "Subject display name." },
+        "schoolLevel": { "type": "string", "enum": ["PRIMARY", "SECONDARY", "UPPER_SECONDARY"], "description": "Curriculum tier." },
+        "coreSubject": { "type": "boolean", "description": "Whether subject is compulsory/core." },
+        "principalSubject": { "type": "boolean", "description": "Whether subject is an A-Level principal." },
+        "subsidiarySubject": { "type": "boolean", "description": "Whether subject is an A-Level subsidiary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "code",
+        "name",
+        "schoolLevel",
+        "coreSubject",
+        "principalSubject",
+        "subsidiarySubject",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudAoIRecord": {
+      "title": "CloudAoIRecord",
+      "description": "Synchronized Activity of Integration (AoI) competency grade mirrored from Room AoIRecord table.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room primary key." },
+        "studentLocalId": { "type": "integer", "description": "Local Room studentId." },
+        "studentLin": { "type": "string", "description": "Natural student LIN key for cross-device merge." },
+        "subjectLocalId": { "type": "integer", "description": "Local Room subjectId." },
+        "subjectCode": { "type": "string", "description": "Natural subject code key for cross-device merge." },
+        "subjectSchoolLevel": { "type": "string", "enum": ["PRIMARY", "SECONDARY", "UPPER_SECONDARY"], "description": "Subject curriculum tier." },
+        "term": { "type": "string", "enum": ["TERM_1", "TERM_2", "TERM_3"], "description": "Academic term." },
+        "year": { "type": "integer", "description": "Academic year." },
+        "topicTitle": { "type": "string", "description": "AoI integration task title." },
+        "genericSkill": { "type": "string", "description": "Assessed generic skill." },
+        "scoreOutOf3": { "type": "number", "description": "Rubric score from 0.0 to 3.0." },
+        "teacherRemarks": { "type": "string", "description": "Qualitative remarks." },
+        "dateMillis": { "type": "integer", "description": "Client assessment timestamp in milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "studentLocalId",
+        "studentLin",
+        "subjectLocalId",
+        "subjectCode",
+        "subjectSchoolLevel",
+        "term",
+        "year",
+        "topicTitle",
+        "genericSkill",
+        "scoreOutOf3",
+        "teacherRemarks",
+        "dateMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudExamRecord": {
+      "title": "CloudExamRecord",
+      "description": "Synchronized summative exam mark mirrored from Room ExamRecord table.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "localId": { "type": "integer", "description": "Local Room primary key." },
+        "studentLocalId": { "type": "integer", "description": "Local Room studentId." },
+        "studentLin": { "type": "string", "description": "Natural student LIN key." },
+        "subjectLocalId": { "type": "integer", "description": "Local Room subjectId." },
+        "subjectCode": { "type": "string", "description": "Natural subject code key." },
+        "subjectSchoolLevel": { "type": "string", "enum": ["PRIMARY", "SECONDARY", "UPPER_SECONDARY"], "description": "Subject curriculum tier." },
+        "term": { "type": "string", "enum": ["TERM_1", "TERM_2", "TERM_3"], "description": "Academic term." },
+        "year": { "type": "integer", "description": "Academic year." },
+        "examType": { "type": "string", "description": "Assessment type (BOT, MOT, EOT, EOY, P1, etc.)." },
+        "marksObtained": { "type": "number", "description": "Marks scored (0 to 100)." },
+        "totalMarks": { "type": "number", "description": "Maximum possible marks (usually 100)." },
+        "dateMillis": { "type": "integer", "description": "Client exam timestamp in milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "localId",
+        "studentLocalId",
+        "studentLin",
+        "subjectLocalId",
+        "subjectCode",
+        "subjectSchoolLevel",
+        "term",
+        "year",
+        "examType",
+        "marksObtained",
+        "totalMarks",
+        "dateMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudGradingConfig": {
+      "title": "CloudGradingConfig",
+      "description": "Synchronized custom grading scale and curriculum weightings mirrored from Room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "secondaryAoiWeightPercent": { "type": "number" },
+        "secondaryExamWeightPercent": { "type": "number" },
+        "secondaryProjectWeightPercent": { "type": "number" },
+        "secondaryLevel3MinScore": { "type": "number" },
+        "secondaryLevel2MinScore": { "type": "number" },
+        "secondaryPassThresholdPercent": { "type": "number" },
+        "primaryBotWeightPercent": { "type": "number" },
+        "primaryMotWeightPercent": { "type": "number" },
+        "primaryEotWeightPercent": { "type": "number" },
+        "primaryD1Min": { "type": "number" },
+        "primaryD2Min": { "type": "number" },
+        "primaryC3Min": { "type": "number" },
+        "primaryC4Min": { "type": "number" },
+        "primaryC5Min": { "type": "number" },
+        "primaryC6Min": { "type": "number" },
+        "primaryP7Min": { "type": "number" },
+        "primaryP8Min": { "type": "number" },
+        "primaryPassThresholdPercent": { "type": "number" },
+        "presetName": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "secondaryAoiWeightPercent",
+        "secondaryExamWeightPercent",
+        "secondaryProjectWeightPercent",
+        "secondaryLevel3MinScore",
+        "secondaryLevel2MinScore",
+        "secondaryPassThresholdPercent",
+        "primaryBotWeightPercent",
+        "primaryMotWeightPercent",
+        "primaryEotWeightPercent",
+        "primaryD1Min",
+        "primaryD2Min",
+        "primaryC3Min",
+        "primaryC4Min",
+        "primaryC5Min",
+        "primaryC6Min",
+        "primaryP7Min",
+        "primaryP8Min",
+        "primaryPassThresholdPercent",
+        "presetName",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSyncProfile" },
+      "description": "Per-user cloud sync profile and counters."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/CloudStudentProfile" },
+      "description": "Cloud-synced learner profiles owned by the signed-in educator."
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/CloudSubject" },
+      "description": "Cloud-synced Ugandan curriculum subjects."
+    },
+    "/users/{userId}/aoi_records/{aoiId}": {
+      "schema": { "$ref": "#/entities/CloudAoIRecord" },
+      "description": "Cloud-synced Activity of Integration (AoI) rubric grades."
+    },
+    "/users/{userId}/exam_records/{examId}": {
+      "schema": { "$ref": "#/entities/CloudExamRecord" },
+      "description": "Cloud-synced summative examination marks."
+    },
+    "/users/{userId}/grading_configs/{configId}": {
+      "schema": { "$ref": "#/entities/CloudGradingConfig" },
+      "description": "Cloud-synced custom grading scale and curriculum weightings."
+    }
+  }
+}

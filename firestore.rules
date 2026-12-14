@@ -1,0 +1,370 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSchoolLevel(level) {
+      return level in ['PRIMARY', 'SECONDARY', 'UPPER_SECONDARY'];
+    }
+
+    function isValidTerm(term) {
+      return term in ['TERM_1', 'TERM_2', 'TERM_3'];
+    }
+
+    // Entity validation helpers
+    function isValidUserSyncProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+        (!('lastSyncSummary' in data) || data.lastSyncSummary == null || (data.lastSyncSummary is string && data.lastSyncSummary.size() <= 300)) &&
+        data.syncedStudentsCount is int && data.syncedStudentsCount >= 0 && data.syncedStudentsCount <= 50000 &&
+        data.syncedRecordsCount is int && data.syncedRecordsCount >= 0 && data.syncedRecordsCount <= 200000;
+    }
+
+    function isValidStudentProfile(data, userId) {
+      return data.userId == userId &&
+        data.localId is int && data.localId >= 0 &&
+        data.lin is string && data.lin.size() >= 1 && data.lin.size() <= 64 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.gender is string && data.gender.size() >= 1 && data.gender.size() <= 30 &&
+        data.classLevel is string && data.classLevel.size() >= 1 && data.classLevel.size() <= 20 &&
+        data.stream is string && data.stream.size() <= 40 &&
+        isValidSchoolLevel(data.schoolLevel) &&
+        data.guardianName is string && data.guardianName.size() <= 120 &&
+        data.guardianContact is string && data.guardianContact.size() <= 40 &&
+        data.combinationCode is string && data.combinationCode.size() <= 40 &&
+        data.principalSubjects is string && data.principalSubjects.size() <= 300 &&
+        data.subsidiarySubjects is string && data.subsidiarySubjects.size() <= 300 &&
+        (!('photoUri' in data) || data.photoUri == null || (data.photoUri is string && data.photoUri.size() <= 500));
+    }
+
+    function isValidSubject(data, userId) {
+      return data.userId == userId &&
+        data.localId is int && data.localId >= 0 &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 32 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        isValidSchoolLevel(data.schoolLevel) &&
+        data.coreSubject is bool &&
+        data.principalSubject is bool &&
+        data.subsidiarySubject is bool;
+    }
+
+    function isValidAoIRecord(data, userId) {
+      return data.userId == userId &&
+        data.localId is int && data.localId >= 0 &&
+        data.studentLocalId is int && data.studentLocalId >= 0 &&
+        data.studentLin is string && data.studentLin.size() >= 1 && data.studentLin.size() <= 64 &&
+        data.subjectLocalId is int && data.subjectLocalId >= 0 &&
+        data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 32 &&
+        isValidSchoolLevel(data.subjectSchoolLevel) &&
+        isValidTerm(data.term) &&
+        data.year is int && data.year >= 2000 && data.year <= 2100 &&
+        data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 200 &&
+        data.genericSkill is string && data.genericSkill.size() <= 150 &&
+        data.scoreOutOf3 is number && data.scoreOutOf3 >= 0 && data.scoreOutOf3 <= 3.0 &&
+        data.teacherRemarks is string && data.teacherRemarks.size() <= 500 &&
+        data.dateMillis is int && data.dateMillis >= 0;
+    }
+
+    function isValidExamRecord(data, userId) {
+      return data.userId == userId &&
+        data.localId is int && data.localId >= 0 &&
+        data.studentLocalId is int && data.studentLocalId >= 0 &&
+        data.studentLin is string && data.studentLin.size() >= 1 && data.studentLin.size() <= 64 &&
+        data.subjectLocalId is int && data.subjectLocalId >= 0 &&
+        data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 32 &&
+        isValidSchoolLevel(data.subjectSchoolLevel) &&
+        isValidTerm(data.term) &&
+        data.year is int && data.year >= 2000 && data.year <= 2100 &&
+        data.examType is string && data.examType.size() >= 1 && data.examType.size() <= 40 &&
+        data.marksObtained is number && data.marksObtained >= 0 && data.marksObtained <= 100 &&
+        data.totalMarks is number && data.totalMarks >= 1 && data.totalMarks <= 100 &&
+        data.dateMillis is int && data.dateMillis >= 0;
+    }
+
+    function isValidGradingConfig(data, userId) {
+      return data.userId == userId &&
+        data.secondaryAoiWeightPercent is number && data.secondaryAoiWeightPercent >= 0 && data.secondaryAoiWeightPercent <= 100 &&
+        data.secondaryExamWeightPercent is number && data.secondaryExamWeightPercent >= 0 && data.secondaryExamWeightPercent <= 100 &&
+        data.secondaryProjectWeightPercent is number && data.secondaryProjectWeightPercent >= 0 && data.secondaryProjectWeightPercent <= 100 &&
+        data.secondaryLevel3MinScore is number && data.secondaryLevel3MinScore >= 0 && data.secondaryLevel3MinScore <= 3.0 &&
+        data.secondaryLevel2MinScore is number && data.secondaryLevel2MinScore >= 0 && data.secondaryLevel2MinScore <= 3.0 &&
+        data.secondaryPassThresholdPercent is number && data.secondaryPassThresholdPercent >= 0 && data.secondaryPassThresholdPercent <= 100 &&
+        data.primaryBotWeightPercent is number && data.primaryBotWeightPercent >= 0 && data.primaryBotWeightPercent <= 100 &&
+        data.primaryMotWeightPercent is number && data.primaryMotWeightPercent >= 0 && data.primaryMotWeightPercent <= 100 &&
+        data.primaryEotWeightPercent is number && data.primaryEotWeightPercent >= 0 && data.primaryEotWeightPercent <= 100 &&
+        data.primaryD1Min is number && data.primaryD1Min >= 1 && data.primaryD1Min <= 100 &&
+        data.primaryD2Min is number && data.primaryD2Min >= 1 && data.primaryD2Min <= 100 &&
+        data.primaryC3Min is number && data.primaryC3Min >= 1 && data.primaryC3Min <= 100 &&
+        data.primaryC4Min is number && data.primaryC4Min >= 1 && data.primaryC4Min <= 100 &&
+        data.primaryC5Min is number && data.primaryC5Min >= 1 && data.primaryC5Min <= 100 &&
+        data.primaryC6Min is number && data.primaryC6Min >= 1 && data.primaryC6Min <= 100 &&
+        data.primaryP7Min is number && data.primaryP7Min >= 1 && data.primaryP7Min <= 100 &&
+        data.primaryP8Min is number && data.primaryP8Min >= 1 && data.primaryP8Min <= 100 &&
+        data.primaryPassThresholdPercent is number && data.primaryPassThresholdPercent >= 0 && data.primaryPassThresholdPercent <= 100 &&
+        data.presetName is string && data.presetName.size() <= 120 &&
+        data.updatedBy is string && data.updatedBy.size() <= 120;
+    }
+
+    // Per-user root sync profile & subcollections
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSyncProfile(incoming(), userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'syncedStudentsCount', 'syncedRecordsCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'lastSyncSummary', 'syncedStudentsCount', 'syncedRecordsCount', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserSyncProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'lastSyncSummary', 'syncedStudentsCount', 'syncedRecordsCount', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Cloud Student Profiles
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(studentId) &&
+          isValidStudentProfile(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'localId', 'lin', 'fullName', 'gender', 'classLevel',
+            'stream', 'schoolLevel', 'guardianName', 'guardianContact',
+            'combinationCode', 'principalSubjects', 'subsidiarySubjects',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'localId', 'lin', 'fullName', 'gender', 'classLevel',
+            'stream', 'schoolLevel', 'guardianName', 'guardianContact',
+            'combinationCode', 'principalSubjects', 'subsidiarySubjects',
+            'photoUri', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(studentId) &&
+          isValidStudentProfile(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'localId', 'lin', 'fullName', 'gender', 'classLevel',
+            'stream', 'schoolLevel', 'guardianName', 'guardianContact',
+            'combinationCode', 'principalSubjects', 'subsidiarySubjects',
+            'photoUri', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      // Cloud Subjects
+      match /subjects/{subjectId} {
+        allow get: if isOwner(userId) && isValidId(subjectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(subjectId) &&
+          isValidSubject(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'localId', 'code', 'name', 'schoolLevel',
+            'coreSubject', 'principalSubject', 'subsidiarySubject',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'localId', 'code', 'name', 'schoolLevel',
+            'coreSubject', 'principalSubject', 'subsidiarySubject',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(subjectId) &&
+          isValidSubject(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'localId', 'code', 'name', 'schoolLevel',
+            'coreSubject', 'principalSubject', 'subsidiarySubject',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(subjectId);
+      }
+
+      // Cloud AoI Grade Records
+      match /aoi_records/{aoiId} {
+        allow get: if isOwner(userId) && isValidId(aoiId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(aoiId) &&
+          isValidAoIRecord(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'localId', 'studentLocalId', 'studentLin',
+            'subjectLocalId', 'subjectCode', 'subjectSchoolLevel',
+            'term', 'year', 'topicTitle', 'genericSkill',
+            'scoreOutOf3', 'teacherRemarks', 'dateMillis',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'localId', 'studentLocalId', 'studentLin',
+            'subjectLocalId', 'subjectCode', 'subjectSchoolLevel',
+            'term', 'year', 'topicTitle', 'genericSkill',
+            'scoreOutOf3', 'teacherRemarks', 'dateMillis',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(aoiId) &&
+          isValidAoIRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'localId', 'studentLocalId', 'studentLin',
+            'subjectLocalId', 'subjectCode', 'subjectSchoolLevel',
+            'term', 'year', 'topicTitle', 'genericSkill',
+            'scoreOutOf3', 'teacherRemarks', 'dateMillis',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(aoiId);
+      }
+
+      // Cloud Exam Grade Records
+      match /exam_records/{examId} {
+        allow get: if isOwner(userId) && isValidId(examId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(examId) &&
+          isValidExamRecord(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'localId', 'studentLocalId', 'studentLin',
+            'subjectLocalId', 'subjectCode', 'subjectSchoolLevel',
+            'term', 'year', 'examType', 'marksObtained', 'totalMarks', 'dateMillis',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'localId', 'studentLocalId', 'studentLin',
+            'subjectLocalId', 'subjectCode', 'subjectSchoolLevel',
+            'term', 'year', 'examType', 'marksObtained', 'totalMarks', 'dateMillis',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(examId) &&
+          isValidExamRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'localId', 'studentLocalId', 'studentLin',
+            'subjectLocalId', 'subjectCode', 'subjectSchoolLevel',
+            'term', 'year', 'examType', 'marksObtained', 'totalMarks', 'dateMillis',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(examId);
+      }
+
+      // Cloud Grading Scales & Curriculum Weightings Config
+      match /grading_configs/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(configId) &&
+          isValidGradingConfig(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'secondaryAoiWeightPercent', 'secondaryExamWeightPercent',
+            'secondaryProjectWeightPercent', 'secondaryLevel3MinScore',
+            'secondaryLevel2MinScore', 'secondaryPassThresholdPercent',
+            'primaryBotWeightPercent', 'primaryMotWeightPercent', 'primaryEotWeightPercent',
+            'primaryD1Min', 'primaryD2Min', 'primaryC3Min', 'primaryC4Min',
+            'primaryC5Min', 'primaryC6Min', 'primaryP7Min', 'primaryP8Min',
+            'primaryPassThresholdPercent', 'presetName', 'updatedBy',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'secondaryAoiWeightPercent', 'secondaryExamWeightPercent',
+            'secondaryProjectWeightPercent', 'secondaryLevel3MinScore',
+            'secondaryLevel2MinScore', 'secondaryPassThresholdPercent',
+            'primaryBotWeightPercent', 'primaryMotWeightPercent', 'primaryEotWeightPercent',
+            'primaryD1Min', 'primaryD2Min', 'primaryC3Min', 'primaryC4Min',
+            'primaryC5Min', 'primaryC6Min', 'primaryP7Min', 'primaryP8Min',
+            'primaryPassThresholdPercent', 'presetName', 'updatedBy',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(configId) &&
+          isValidGradingConfig(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'secondaryAoiWeightPercent', 'secondaryExamWeightPercent',
+            'secondaryProjectWeightPercent', 'secondaryLevel3MinScore',
+            'secondaryLevel2MinScore', 'secondaryPassThresholdPercent',
+            'primaryBotWeightPercent', 'primaryMotWeightPercent', 'primaryEotWeightPercent',
+            'primaryD1Min', 'primaryD2Min', 'primaryC3Min', 'primaryC4Min',
+            'primaryC5Min', 'primaryC6Min', 'primaryP7Min', 'primaryP8Min',
+            'primaryPassThresholdPercent', 'presetName', 'updatedBy',
+            'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+    }
+  }
+}

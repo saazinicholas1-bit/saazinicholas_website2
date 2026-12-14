@@ -1,0 +1,6 @@
+{
+  "name": "EduTrack Uganda",
+  "description": "Ugandan Primary, Lower Secondary (NCDC 20% AoI + 80% Exam), and Upper Secondary (A-Level UACE 20-Point System) continuous assessment and student academic tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
